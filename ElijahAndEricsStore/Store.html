@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Your Trades | Elite Local Selling</title>
+    <style>
+        :root {
+            --bg-base: #0a0a0c;
+            --bg-surface: #17161f;
+            --primary: #ab9ff2; 
+            --primary-glow: rgba(171, 159, 242, 0.3);
+            --secondary: #6e56cf;
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --card-border: rgba(255, 255, 255, 0.05);
+            --font-main: 'Inter', system-ui, -apple-system, sans-serif;
+            --nav-bg: rgba(10, 10, 12, 0.8);
+            --input-bg: #000;
+        }
+
+        [data-theme="light"] {
+            --bg-base: #f8f8fa;
+            --bg-surface: #ffffff;
+            --primary: #6e56cf; 
+            --primary-glow: rgba(110, 86, 207, 0.15);
+            --secondary: #5841bb;
+            --text-main: #121214;
+            --text-muted: #646470;
+            --card-border: rgba(0, 0, 0, 0.08);
+            --nav-bg: rgba(248, 248, 250, 0.8);
+            --input-bg: #f0f0f2;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        html, body {
+            width: 100%; height: 100%;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            overflow: hidden;
+            transition: background-color 0.4s ease;
+        }
+
+        /* HIDE SCROLLBARS FOR ALL BROWSERS */
+        #store-view {
+            -ms-overflow-style: none; /* IE/Edge */
+            scrollbar-width: none;    /* Firefox */
+        }
+        #store-view::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+
+        .view-section {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            transition: transform 0.8s cubic-bezier(0.85, 0, 0.15, 1), opacity 0.8s ease;
+        }
+
+        #store-view {
+            transform: translateY(100vh); opacity: 0;
+            background: var(--bg-base); overflow-y: auto; z-index: 10; padding-bottom: 80px;
+        }
+        #store-view.active { transform: translateY(0); opacity: 1; }
+
+        #home-view { z-index: 20; display: flex; align-items: center; justify-content: center; }
+        #home-view.inactive { transform: translateY(-20vh) scale(0.95); opacity: 0; pointer-events: none; }
+
+        #splash-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+
+        .splash-content {
+            text-align: center; padding: 40px;
+            background: var(--bg-surface); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--card-border); border-radius: 40px;
+            max-width: 90%; box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        }
+
+        .splash-content h1 {
+            font-size: clamp(2.5rem, 8vw, 4.5rem); margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--text-main) 0%, var(--primary) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .btn-pill {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            color: white; border: none; padding: 16px 45px;
+            font-size: 1.1rem; font-weight: 600; border-radius: 500px;
+            cursor: pointer; box-shadow: 0 10px 25px var(--primary-glow);
+            transition: 0.3s;
+        }
+
+        .store-nav {
+            position: sticky; top: 0; z-index: 100; padding: 20px;
+            background: var(--nav-bg); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            display: flex; flex-direction: column; align-items: center; gap: 15px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .search-container { width: 100%; max-width: 500px; display: flex; gap: 10px; align-items: center; }
+        .search-bar { flex-grow: 1; padding: 14px 25px; background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 500px; color: var(--text-main); outline: none; }
+        .theme-toggle { background: var(--input-bg); border: 1px solid var(--card-border); color: var(--text-main); width: 48px; height: 48px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+        .product-card { background: var(--bg-surface); border: 1px solid var(--card-border); border-radius: 30px; padding: 20px; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+        .card-glow { position: absolute; width: 350px; height: 350px; background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%); border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.4s; transform: translate(-50%, -50%); }
+        .product-img { width: 100%; height: 220px; background-color: var(--input-bg); border-radius: 20px; margin-bottom: 20px; object-fit: cover; position: relative; z-index: 1; }
+        .btn-request { background: var(--primary-glow); color: var(--primary); border: 1px solid var(--primary); padding: 10px 24px; border-radius: 500px; font-weight: 600; cursor: pointer; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 100; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal { background: var(--bg-surface); border: 1px solid var(--card-border); border-radius: 35px; padding: 35px; width: 90%; max-width: 420px; }
+        .form-group input { width: 100%; padding: 15px; background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 500px; color: var(--text-main); margin-top: 10px; outline: none; }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <section id="home-view" class="view-section">
+        <canvas id="splash-canvas"></canvas>
+        <div class="splash-content">
+            <h1>Your Trades</h1>
+            <p style="color: var(--text-muted); margin-bottom: 30px;">Premium local selling for your campus.</p>
+            <button class="btn-pill" onclick="enterStore()">Browse Market</button>
+        </div>
+    </section>
+
+    <section id="store-view" class="view-section">
+        <div class="store-nav">
+            <button style="background:none; border:none; color:var(--primary); cursor:pointer;" onclick="exitStore()">← EXIT TO HOME</button>
+            <div class="search-container">
+                <input type="text" id="search-input" class="search-bar" placeholder="Search items..." oninput="filterProducts()">
+                <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+            </div>
+        </div>
+        <div class="container" id="product-grid"></div>
+    </section>
+
+    <div class="modal-overlay" id="request-modal">
+        <div class="modal">
+            <div id="form-content">
+                <h2 id="modal-title" style="margin-bottom: 20px;">Request</h2>
+                <form id="purchase-form">
+                    <input type="hidden" id="product-name-input">
+                    <div class="form-group"><input type="text" id="buyer-name" required placeholder="Full Name"></div>
+                    <div class="form-group"><input type="text" id="buyer-contact" required placeholder="WhatsApp Number"></div>
+                    <div class="form-group"><input type="text" id="buyer-price" placeholder="Your Best Price (₦)"></div>
+                    <div class="form-group" style="margin-bottom: 20px;"><input type="text" id="buyer-logistics" required placeholder="Hostel / Meetup Location"></div>
+                    <button type="submit" class="btn-pill" style="width: 100%;">Send via WhatsApp</button>
+                    <button type="button" onclick="closeModal()" style="width: 100%; background: none; border: none; color: var(--text-muted); margin-top: 15px; cursor: pointer;">Cancel</button>
+                </form>
+            </div>
+            <div id="success-message" style="display:none; text-align: center; padding: 20px;">
+                <h3 style="color: #10b981;">✓ Almost Done!</h3>
+                <p style="color: var(--text-muted); margin-top: 10px;">Sending your request to the seller...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MY_WHATSAPP_NUMBER = "2347084816193"; 
+        const products = [
+            { id: 1, name: "Mechanical Keyboard", details: "Blue switches, RGB backlighting.", price: "₦25,000", image: "Images/keyboard.png" },
+            { id: 2, name: "Textbook", details: "Good condition, barely used.", price: "₦8,500", image: "Images/book.png" },
+            { id: 3, name: "Mini Fridge", details: "Chills fast, low energy.", price: "₦45,000", image: "Images/fridge.png" }
+        ];
+
+        function toggleTheme() {
+            const body = document.body;
+            body.setAttribute('data-theme', body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        }
+
+        function enterStore() {
+            document.getElementById('home-view').classList.add('inactive');
+            document.getElementById('store-view').classList.add('active');
+            renderProducts(products);
+        }
+
+        function exitStore() {
+            document.getElementById('home-view').classList.remove('inactive');
+            document.getElementById('store-view').classList.remove('active');
+        }
+
+        function renderProducts(items) {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = ''; 
+            items.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <div class="card-glow"></div>
+                    <img src="${p.image}" class="product-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'300\\' height=\\'220\\'><rect width=\\'100%\\' height=\\'100%\\' fill=\\'%23232533\\'/><text x=\\'50%\\' y=\\'50%\\' fill=\\'%23ab9ff2\\' font-family=\\'sans-serif\\' text-anchor=\\'middle\\'>${p.name}</text></svg>'">
+                    <h3 class="product-title">${p.name}</h3>
+                    <p class="product-details">${p.details}</p>
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--card-border); padding-top:15px;">
+                        <span style="font-weight:bold; font-size:1.3rem;">${p.price}</span>
+                        <button class="btn-request" onclick="openModal('${p.name}')">Request</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+                const glow = card.querySelector('.card-glow');
+                const moveGlow = (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+                    const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+                    glow.style.left = `${x}px`; glow.style.top = `${y}px`;
+                };
+                card.addEventListener('mousemove', moveGlow);
+                card.addEventListener('touchmove', moveGlow);
+                card.addEventListener('mouseenter', () => glow.style.opacity = '1');
+                card.addEventListener('mouseleave', () => glow.style.opacity = '0');
+            });
+        }
+
+        function filterProducts() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            renderProducts(products.filter(p => p.name.toLowerCase().includes(query)));
+        }
+
+        // --- CONSTELLATION LOGIC ---
+        const canvas = document.getElementById('splash-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let pointer = { x: null, y: null };
+
+        function initCanvas() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            particles = [];
+            for(let i=0; i<65; i++) particles.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, vx: (Math.random()-0.5)*0.6, vy: (Math.random()-0.5)*0.6 });
+        }
+
+        function animate() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            const theme = document.body.getAttribute('data-theme');
+            particles.forEach(p => {
+                p.x += p.vx; p.y += p.vy;
+                if(p.x<0 || p.x>canvas.width) p.vx*=-1;
+                if(p.y<0 || p.y>canvas.height) p.vy*=-1;
+                
+                // Darker points in light mode
+                ctx.fillStyle = theme === 'dark' ? 'rgba(171, 159, 242, 0.4)' : 'rgba(110, 86, 207, 0.5)';
+                ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI*2); ctx.fill();
+
+                if(pointer.x) {
+                    let dx = pointer.x - p.x; let dy = pointer.y - p.y;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    if(dist < 150) {
+                        // Darker lines in light mode (increased alpha from 0.5 to 0.8 base)
+                        ctx.strokeStyle = theme === 'dark' ? `rgba(171, 159, 242, ${1 - dist/150})` : `rgba(110, 86, 207, ${0.8 - dist/180})`;
+                        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(pointer.x, pointer.y); ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(animate);
+        }
+
+        const handleMove = (e) => {
+            pointer.x = e.touches ? e.touches[0].clientX : e.clientX;
+            pointer.y = e.touches ? e.touches[0].clientY : e.clientY;
+        };
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('touchmove', handleMove);
+        window.addEventListener('touchend', () => { pointer.x = null; pointer.y = null; });
+        initCanvas(); animate(); window.onresize = initCanvas;
+
+        const modal = document.getElementById('request-modal');
+        function openModal(n) { document.getElementById('product-name-input').value = n; document.getElementById('modal-title').innerText = n; document.getElementById('success-message').style.display='none'; document.getElementById('form-content').style.display='block'; modal.classList.add('active'); }
+        function closeModal() { modal.classList.remove('active'); }
+        document.getElementById('purchase-form').onsubmit = (e) => {
+            e.preventDefault();
+            document.getElementById('form-content').style.display='none';
+            document.getElementById('success-message').style.display='block';
+            const msg = `*NEW YOUR TRADES REQUEST*\nItem: ${document.getElementById('product-name-input').value}\nBuyer: ${document.getElementById('buyer-name').value}\nOffer: ${document.getElementById('buyer-price').value}\nMeetup: ${document.getElementById('buyer-logistics').value}`;
+            setTimeout(() => { window.open(`https://wa.me/${MY_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`); closeModal(); }, 1200);
+        };
+    </script>
+</body>
+</html>
